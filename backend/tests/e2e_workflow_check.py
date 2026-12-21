@@ -16,6 +16,17 @@ from app.tasks.pipeline import task_drain_outbox
 pytest_plugins = ["tests.workflow_browser_harness"]
 
 
+def test_workbox_includes_built_app_shell(frontend):
+    """Workbox can finish with a warning if its file matcher misses the Vite output."""
+    worker = (frontend / "sw.js").read_text(encoding="utf-8")
+    assets = {p.relative_to(frontend).as_posix() for p in (frontend / "assets").iterdir() if p.suffix in {".js", ".css"}}
+    assert any(name.endswith(".js") for name in assets)
+    assert any(name.endswith(".css") for name in assets)
+    expected = assets | {"index.html", "offline.html", "manifest.webmanifest", "pwa-192x192.png", "pwa-512x512.png"}
+    missing = {name for name in expected if name not in worker}
+    assert not missing, f"Missing precache entries: {sorted(missing)}"
+
+
 def assert_preview(page, link, pdf):
     """Click the actual inline preview and compare its authenticated response with the uploaded bytes."""
     with page.context.expect_event("response", predicate=lambda r: r.url.endswith("/attachment-preview")) as received:
