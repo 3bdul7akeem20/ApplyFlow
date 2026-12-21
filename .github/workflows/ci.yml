@@ -43,7 +43,16 @@ jobs:
           python3 scripts/init_compose_env.py
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml config --quiet
           touch backend/private-build-probe.txt frontend/public/private-build-probe.txt
-          docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 180
+          # Seed the disposable Redis volume using the previous image and append-only persistence.
+          stack() { docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml "$@"; }
+          echo 'services: {redis: {image: "redis:7-alpine"}}' | stack -f - up -d --wait --wait-timeout 90 redis
+          stack exec -T redis redis-cli SET ci:upgrade before-upgrade
+          stack stop redis
+          stack up -d --build --wait --wait-timeout 180
+          stack exec -T redis redis-cli INFO server | grep '^redis_version:8[.]'
+          test "$(stack exec -T redis redis-cli --raw GET ci:upgrade)" = before-upgrade
+          stack exec -T redis redis-cli DEL ci:upgrade
+          stack exec -T backend celery -A app.tasks.celery_app:celery_app inspect ping --timeout=5
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T backend sh -ec 'test ! -e /app/private-build-probe.txt'
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T frontend sh -ec 'test ! -e /usr/share/nginx/html/private-build-probe.txt'
           curl -fsS http://localhost:8180/api/v1/health
