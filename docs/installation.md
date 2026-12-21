@@ -1,5 +1,9 @@
 # Install a local demo
 
+> **Existing PostgreSQL 17 installation?** Keep using the version 17 Compose file and its original volume mount until you have tested a [major version upgrade](https://www.postgresql.org/docs/current/upgrading.html) and verified a backup and restore. An image update alone cannot migrate the database. Do not remove the existing volume to force startup.
+>
+> For a fresh installation, PostgreSQL 19 stores the cluster under `/var/lib/postgresql/19/docker`. The Compose file mounts the named volume at `/var/lib/postgresql`, following the [official image guidance](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata).
+
 Use a fresh clone in a private directory, with Python 3.12+ and Docker running Linux containers. Check `python --version`, `docker version` and `docker compose version`. Compose v2.24+ supports the optional env-file syntax in the service definitions. Choose an unused project name for each installation to isolate its volumes. The following commands assume the repository root.
 
 ```sh
