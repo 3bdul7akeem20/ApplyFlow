@@ -1,6 +1,6 @@
 # Report a vulnerability privately
 
-Ask the repository owner for a confidential reporting channel. Share only the request for a channel until you have one. Use that channel for the report and any follow-up.
+Sign in to GitHub and [report a vulnerability privately](https://github.com/3bdul7akeem20/ApplyFlow/security/advisories/new). Use the private advisory thread for follow-up. If the form is unavailable, ask the repository owner for a confidential channel without sharing details of the issue.
 
 Include the affected commit or version, the component, the protection you expected, and the impact you observed. Give the smallest reproducible example you can, using fictional data. If a private channel is unavailable, keep the details confidential.
 

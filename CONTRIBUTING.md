@@ -1,6 +1,8 @@
 # Contributing to ApplyFlow
 
-Start in Issues with `good first issue` or `help wanted`. Read the acceptance criteria and leave a short note about the change you want to make. Report a defect with the bug form, or use the feature form to explain the user problem and alternatives. Security issues have a [private reporting path](SECURITY.md).
+Look for issues labeled [good first issue](https://github.com/3bdul7akeem20/ApplyFlow/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [help wanted](https://github.com/3bdul7akeem20/ApplyFlow/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22). Read the acceptance criteria and leave a short note about the change you want to make.
+
+Discuss proposals in [Ideas](https://github.com/3bdul7akeem20/ApplyFlow/discussions/categories/ideas). The [support guide](SUPPORT.md) links to the bug and feature forms. Report security issues [privately](SECURITY.md).
 
 1. Fork the repository, clone your fork and create a focused branch with `git switch -c fix/describe-the-change`.
 2. Set up an isolated development checkout using the [development guide](docs/development.md). Keep live sending off and use fictional people, employers, files and correspondence.

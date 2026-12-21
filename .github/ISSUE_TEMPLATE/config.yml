@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Installation and setup help
+    url: https://github.com/3bdul7akeem20/ApplyFlow/discussions/categories/q-a
+    about: Ask a question using fictional examples and leave out private data.
+  - name: Discuss an idea
+    url: https://github.com/3bdul7akeem20/ApplyFlow/discussions/categories/ideas
+    about: Get feedback before opening a feature request.
+  - name: Report a vulnerability privately
+    url: https://github.com/3bdul7akeem20/ApplyFlow/security/advisories/new
+    about: Share sensitive security details only with the maintainers.
