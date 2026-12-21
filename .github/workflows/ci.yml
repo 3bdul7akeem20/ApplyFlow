@@ -42,6 +42,14 @@ jobs:
         run: |
           python3 scripts/init_compose_env.py
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml config --quiet
+          # Verify the disposable database survives container replacement before starting the app.
+          compose() { docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml "$@"; }
+          cluster_id() { compose exec -T postgres psql -U applyflow -d applyflow -Atc 'SELECT system_identifier FROM pg_control_system()'; }
+          compose up -d --wait --wait-timeout 90 postgres
+          initial_id="$(cluster_id)"
+          test -n "$initial_id"
+          compose up -d --wait --wait-timeout 90 --force-recreate postgres
+          test "$(cluster_id)" = "$initial_id"
           touch backend/private-build-probe.txt frontend/public/private-build-probe.txt
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 180
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T backend sh -ec 'test ! -e /app/private-build-probe.txt'
