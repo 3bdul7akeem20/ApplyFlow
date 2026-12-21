@@ -2,8 +2,8 @@
 
 ## Pick up the task
 
-1. Read the [repository instructions](../AGENTS.md), [contribution rules](../CONTRIBUTING.md) and [security policy](../SECURITY.md). Check for scoped instructions. Verify the remote is ApplyFlowHQ/ApplyFlow, fetch main, and check the worktree and existing PRs. Preserve other contributors' work.
-2. Recover the last verified change, outstanding checks and owner decisions. For the initial v0.1.0 handoff, see the [Global Stop correction and release-gate evidence](https://github.com/ApplyFlowHQ/ApplyFlow/pull/21). Changing which discovery modes may run requires owner approval before merge. Publication requires a separate decision. The owner accepted the earlier merge format and overlapping checks for PRs #19, #17 and #18. Leave that history intact.
+1. Read the [repository instructions](../AGENTS.md), [contribution rules](../CONTRIBUTING.md) and [security policy](../SECURITY.md). Check for scoped instructions. Verify the remote is 3bdul7akeem20/ApplyFlow, fetch main, and check the worktree and existing PRs. Preserve other contributors' work.
+2. Recover the last verified change, outstanding checks and owner decisions. For the initial v0.1.0 handoff, see the [Global Stop correction](https://github.com/3bdul7akeem20/ApplyFlow/commit/e56d9ccd34c59dbd057a9f8a9d32085c4a609ddd) and the archived review of the original pull request #21. Changing which discovery modes may run requires owner approval before merge. Publication requires a separate decision. The owner accepted the earlier merge format and overlapping checks for PRs #19, #17 and #18. Leave that history intact.
 3. Choose specialists for the actual change. Check locally installed Codex agent definitions and available callable roles. For example, pair a frontend engineer with an accessibility reviewer for a bilingual UI change, or a backend engineer with a privacy reviewer for data handling. Delegate bounded work and review the result. Distinguish a callable role, a general reviewer following installed guidance and guidance used directly. Use the existing toolchain where possible.
 
 ## Prepare and review

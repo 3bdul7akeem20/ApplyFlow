@@ -2,14 +2,14 @@
 
 **Job discovery, application review, and email workflow automation for job seekers.**
 
-ApplyFlow is a public, early-stage, self-hosted open-source project. It brings vacancies, evidence from a candidate’s CV, application drafts and correspondence into one workspace. Candidates can see why a posting matched, which CV a draft uses and whether a recipient has already been contacted. Self-hosters control storage, providers and permission to send mail.
+ApplyFlow is an early-stage, self-hosted project. It brings vacancies, evidence from a candidate’s CV, application drafts and correspondence into one workspace. Candidates can see why a posting matched, which CV a draft uses and whether a recipient has already been contacted. Self-hosters control storage, providers and permission to send mail.
 
 ## Start with a local demo
 
-Install Git, Python 3.12 or newer and Docker with Compose v2.24 or newer. Clone the project and start the demo from its root directory.
+Install Git, Python 3.12 or newer and Docker with Compose v2.24 or newer. With access to the private repository, clone it and start the demo from its root directory.
 
 ```sh
-git clone https://github.com/ApplyFlowHQ/ApplyFlow.git
+git clone https://github.com/3bdul7akeem20/ApplyFlow.git
 cd ApplyFlow
 python scripts/init_compose_env.py
 docker compose -p applyflow-demo --env-file .env -f deploy/docker-compose.yml up -d --build --wait
@@ -68,9 +68,9 @@ Sign-in uses server-side sessions, an HTTP-only cookie and CSRF protection. Mail
 
 Developers can pick a scoped issue, set up an isolated checkout, and submit a focused pull request with tests. Current priorities include provider reliability, accessibility and synthetic browser coverage. [Contributing](CONTRIBUTING.md) · [Development setup](docs/development.md) · [Roadmap](ROADMAP.md)
 
-- **Report a bug.** Include the steps, expected result and actual result using fictional data. [Bug report](https://github.com/ApplyFlowHQ/ApplyFlow/issues/new?template=bug_report.yml)
-- **Request a feature.** Describe the problem, who it affects and how you work around it today. [Feature request](https://github.com/ApplyFlowHQ/ApplyFlow/issues/new?template=feature_request.yml)
-- **Report a vulnerability confidentially.** Use GitHub’s private reporting form. Keep security details, CVs, mailbox data and logs out of public Issues and Discussions. [Security policy](SECURITY.md) · [Private reporting form](https://github.com/ApplyFlowHQ/ApplyFlow/security/advisories/new)
+- **Report a bug.** Include the steps, expected result and actual result using fictional data. [Bug report](https://github.com/3bdul7akeem20/ApplyFlow/issues/new?template=bug_report.yml)
+- **Request a feature.** Describe the problem, who it affects and how you work around it today. [Feature request](https://github.com/3bdul7akeem20/ApplyFlow/issues/new?template=feature_request.yml)
+- **Report a vulnerability confidentially.** Follow the [security policy](SECURITY.md). Keep sensitive details out of issues and discussions.
 - **Get setup help.** Check the installation and troubleshooting guides for common problems. [Support](SUPPORT.md)
 
 ## Support ApplyFlow
