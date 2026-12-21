@@ -11,11 +11,11 @@ jobs:
       CELERY_BROKER_URL: memory://
       CELERY_RESULT_BACKEND: cache+memory://
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: '3.13'}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '24'}
       - run: python -m pip install -r backend/requirements.lock
       - name: Python static checks
@@ -28,7 +28,7 @@ jobs:
         working-directory: frontend
       - name: Install browser test runtime
         run: |
-          python -m pip install "playwright==1.65.2"
+          python -m pip install "playwright==1.66.0"
           python -m playwright install --with-deps chromium
       - run: npm run test:e2e
         working-directory: frontend
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
       - name: Validate configuration and startup
         run: |
@@ -51,11 +51,32 @@ jobs:
           compose up -d --wait --wait-timeout 90 --force-recreate postgres
           test "$(cluster_id)" = "$initial_id"
           touch backend/private-build-probe.txt frontend/public/private-build-probe.txt
-          docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 180
+          # Seed the disposable Redis volume using the previous image and append-only persistence.
+          stack() { docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml "$@"; }
+          echo 'services: {redis: {image: "redis:7-alpine"}}' | stack -f - up -d --wait --wait-timeout 90 redis
+          stack exec -T redis redis-cli SET ci:upgrade before-upgrade
+          stack stop redis
+          stack up -d --build --wait --wait-timeout 180
+          stack exec -T redis redis-cli INFO server | grep '^redis_version:8[.]'
+          test "$(stack exec -T redis redis-cli --raw GET ci:upgrade)" = before-upgrade
+          stack exec -T redis redis-cli DEL ci:upgrade
+          stack exec -T backend celery -A app.tasks.celery_app:celery_app inspect ping --timeout=5
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T backend sh -ec 'test ! -e /app/private-build-probe.txt'
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T frontend sh -ec 'test ! -e /usr/share/nginx/html/private-build-probe.txt'
           curl -fsS http://localhost:8180/api/v1/health
           curl -fsS -o /dev/null http://localhost:8180/setup
+      - name: Run backend tests in the built Python image
+        run: |
+          image="$(docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml images -q backend)"
+          test -n "$image"
+          docker run --rm --pull=never --network none \
+            --mount "type=bind,src=$PWD/backend/tests,dst=/app/tests,readonly" \
+            --mount "type=bind,src=$PWD/backend/pyproject.toml,dst=/app/pyproject.toml,readonly" \
+            -e APP_SECRET_KEY=local-ci-fixture -e LIVE_SENDING_ENABLED=false \
+            -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
+            "$image" sh -ec 'python --version; exec python -m pytest -q -p no:cacheprovider'
+      - name: Verify PostgreSQL 17 refusal, rollback and logical restore on 19
+        run: bash scripts/check_postgres_upgrade.sh
       - name: Stop disposable stack
         if: always()
         run: docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml down
