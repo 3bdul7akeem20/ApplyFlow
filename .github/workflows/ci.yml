@@ -48,6 +48,16 @@ jobs:
           docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml exec -T frontend sh -ec 'test ! -e /usr/share/nginx/html/private-build-probe.txt'
           curl -fsS http://localhost:8180/api/v1/health
           curl -fsS -o /dev/null http://localhost:8180/setup
+      - name: Run backend tests in the built Python image
+        run: |
+          image="$(docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml images -q backend)"
+          test -n "$image"
+          docker run --rm --pull=never --network none \
+            --mount "type=bind,src=$PWD/backend/tests,dst=/app/tests,readonly" \
+            --mount "type=bind,src=$PWD/backend/pyproject.toml,dst=/app/pyproject.toml,readonly" \
+            -e APP_SECRET_KEY=local-ci-fixture -e LIVE_SENDING_ENABLED=false \
+            -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
+            "$image" sh -ec 'python --version; exec python -m pytest -q -p no:cacheprovider'
       - name: Stop disposable stack
         if: always()
         run: docker compose -p applyflow-ci --env-file .env -f deploy/docker-compose.yml down

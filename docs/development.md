@@ -1,6 +1,6 @@
 # Development
 
-Use Python 3.13 and Node 24 to match the application CI job. The frontend Docker build uses Node 26 LTS. From the repository root create and activate a virtual environment in `backend/.venv`, then initialize a private SQLite development configuration. Choose a fresh checkout separate from your Compose instance.
+Use Python 3.13 and Node 24 to match the application CI job. The Docker builds use Python 3.15 for the backend and Node 26 LTS for the frontend. From the repository root create and activate a virtual environment in `backend/.venv`, then initialize a private SQLite development configuration. Choose a fresh checkout separate from your Compose instance.
 
 ```sh
 python -m venv backend/.venv
