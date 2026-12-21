@@ -498,6 +498,7 @@ def evaluate_job_against_cv(
         )
     )
     if posting.is_standing_invitation and target_blob:
+        name_tokens = set(re.findall(r"[^\W_]+", (profile.full_name or "").lower()))
         pref_tokens = [
             w
             for w in re.findall(r"[\w\u0600-\u06FF]{3,}", pref_target_blob)
@@ -506,12 +507,12 @@ def evaluate_job_against_cv(
         cv_headline_tokens = [
             w
             for w in re.findall(r"[\w\u0600-\u06FF]{3,}", f"{cv_name_stem} {cv_header_blob[:350]}")
-            if w not in stop_words and w not in {"cv", "resume", "abdul", "hakeem", "page", "pdf", "docx"}
+            if w not in stop_words and w not in name_tokens and w not in {"cv", "resume", "page", "pdf", "docx"}
         ]
         combined_spec_tokens = set(pref_tokens) | set(cv_headline_tokens)
         if combined_spec_tokens:
             hits = sum(1 for w in combined_spec_tokens if w in jd_low or w in role_low)
-            name_bonus = 4.0 if any(len(w) >= 3 and w in jd_low for w in re.findall(r"[a-z]{3,}", cv_name_stem) if w not in {"abdul", "hakeem", "cv", "pdf"}) else 0.0
+            name_bonus = 4.0 if any(len(w) >= 3 and w in jd_low for w in re.findall(r"[a-z]{3,}", cv_name_stem) if w not in name_tokens and w not in {"cv", "pdf"}) else 0.0
             base_standing = 15.0 if hits > 0 else 10.0
             duties_score = round(min(30.0, base_standing + 12.0 * (hits / max(1, min(len(combined_spec_tokens), 4))) + name_bonus), 1)
         else:

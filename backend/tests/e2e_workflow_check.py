@@ -38,6 +38,51 @@ def outbox_count():
         return db.scalar(select(func.count()).select_from(OutboxEntry))
 
 
+@pytest.mark.parametrize("locale", ["en", "ar"])
+def test_both_batch_controls_persist_selected_mode(locale, browser, isolated_app, tmp_path, monkeypatch):
+    from app.api import routes_automation
+    from tests.workflow_browser_harness import open_page, prepare_workspace
+
+    # The HTTP API and persistence are real. Stop at the broker boundary for the payload matrix.
+    monkeypatch.setattr(routes_automation, "_publish_discovery_batch", lambda _batch_id: None)
+    with open_page(browser, isolated_app.url, locale, tmp_path) as page:
+        prepare_workspace(page.request, locale)
+        page.goto(isolated_app.url + "/batches")
+        demo = page.locator('input[name=batch_mode][value=demo_fixture]')
+        expect(demo).to_be_visible()
+        expect(demo).to_be_checked()
+        page.get_by_text("More discovery options" if locale == "en" else "خيارات بحث إضافية", exact=True).click()
+        page.locator("#batch-goal-count").fill("2")
+        page.locator("#batch-max-queries").fill("3")
+        page.get_by_role("combobox", name=re.compile("standing|دعوات", re.I)).select_option("yes")
+        for mode in ["demo_fixture", "dry_run", "approval_required"]:
+            page.locator(f'input[name=batch_mode][value="{mode}"]').check()
+            canonical = "live" if mode == "approval_required" else mode
+            form = page.locator("form").filter(has=page.get_by_test_id("find-and-prepare"))
+            paste = form.get_by_role("checkbox")
+            paste.set_checked(mode == "dry_run")
+            extra = {}
+            if mode == "dry_run":
+                text = "Fictional vacancy for the local browser test."
+                form.locator("textarea").fill(text)
+                extra["pasted_posting"] = {"title": "Public Job Posting", "company_name": "",
+                                           "source_url": "", "location_raw": "", "raw_text": text}
+            for button in [page.get_by_test_id("find-and-prepare"),
+                           page.get_by_role("button", name="Start Batch" if locale == "en" else "بدء الدفعة", exact=True)]:
+                with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/batches")) as event:
+                    button.click()
+                response = event.value
+                assert response.request.post_data_json == {
+                    "mode": canonical, "run_mode": mode, "run_immediately": True,
+                    "target_goal_count": 2, "max_search_queries": 3, "include_standing_invitations": True, **extra,
+                }
+                assert response.status == 201
+                result = response.json()
+                assert (result["mode"], result["run_mode"]) == (canonical, mode)
+                stored = page.request.get("/api/v1/batches/" + result["batch_id"]).json()["batch"]
+                assert (stored["mode"], stored["run_mode"]) == (canonical, mode)
+
+
 @pytest.mark.parametrize("iteration", range(int(os.getenv("WORKFLOW_REPEATS", "1"))))
 @pytest.mark.parametrize("locale", ["en", "ar"], ids=["desktop-ltr", "mobile-rtl"])
 def test_review_and_send_once(locale, iteration, browser, isolated_app, tmp_path):
@@ -51,6 +96,7 @@ def test_review_and_send_once(locale, iteration, browser, isolated_app, tmp_path
         expect(page.locator("html")).to_have_attribute("dir", "rtl" if ar else "ltr")
         expect(page.locator("html")).to_have_attribute("lang", locale)
         find = page.get_by_role("button", name="البحث عن الوظائف وتجهيز الطلبات" if ar else "Find and Prepare Applications")
+        page.locator('input[name=batch_mode][value=approval_required]').check()
         with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/batches")) as started:
             find.click()
         batch = started.value.json()
@@ -142,3 +188,77 @@ def test_review_and_send_once(locale, iteration, browser, isolated_app, tmp_path
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=tmp_path / "tracker.png")
         print(f"{locale} run {iteration + 1}: one outbox row, one handoff, replay blocked. Evidence {tmp_path}")
+
+
+@pytest.mark.parametrize("locale", ["en", "ar"])
+def test_claim_fields_have_localized_names_and_tab_order(browser, isolated_app, locale):
+    names = {
+        "en": ["One-time setup code (never in URL)", "Owner email address", "Full name",
+               "Owner password (min 10 characters)", "Timezone (IANA)"],
+        "ar": ["رمز الإعداد لمرة واحدة (لا يوضع في الرابط)", "البريد الإلكتروني للمالك", "الاسم الكامل",
+               "كلمة مرور المالك (10 أحرف على الأقل)", "المنطقة الزمنية (IANA)"],
+    }
+    page = browser.new_page(viewport={"width": 390 if locale == "ar" else 1280, "height": 844})
+    try:
+        page.goto(isolated_app.url + "/setup")
+        switch = page.get_by_role("button", name="العربية", exact=True)
+        if locale == "ar":
+            switch.click()
+            switch = page.get_by_role("button", name="English", exact=True)
+        expect(page.locator("html")).to_have_attribute("dir", "rtl" if locale == "ar" else "ltr")
+        switch.focus()
+        form = page.locator("form")
+        for name in names[locale]:
+            page.keyboard.press("Tab")
+            field = form.get_by_label(name, exact=True)
+            expect(field).to_be_focused()
+            expect(field).to_have_accessible_name(name)
+        page.keyboard.press("Tab")
+        expect(form.locator("button[type=submit]")).to_be_focused()
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("locale", ["en", "ar"])
+def test_dashboard_chooser_while_stopped(browser, isolated_app, tmp_path, locale):
+    from tests.workflow_browser_harness import open_page, prepare_workspace
+
+    with open_page(browser, isolated_app.url, locale, tmp_path) as page:
+        _, headers = prepare_workspace(page.request, locale)
+        posts = []
+        page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/batches") else None)
+        for stopped in (True, False):
+            action = "stop" if stopped else "resume"
+            assert page.request.post("/api/v1/account/" + action + "-automation", headers=headers).ok
+            page.goto(isolated_app.url + "/dashboard")
+            recovery_notice = page.get_by_text(
+                "تظل رسائل استعادة الحساب والتحقق منه متاحة." if locale == "ar"
+                else "Account recovery and verification emails remain available.", exact=False,
+            )
+            if stopped:
+                expect(recovery_notice).to_be_visible()
+            else:
+                expect(recovery_notice).to_have_count(0)
+            shortcut = page.get_by_test_id("dashboard-find-prepare")
+            expect(shortcut).to_have_role("link")
+            shortcut.focus()
+            expect(shortcut).to_be_focused()
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/batches")
+            demo = page.locator('input[value="demo_fixture"]')
+            dry = page.locator('input[value="dry_run"]')
+            live = page.locator('input[value="approval_required"]')
+            expect(demo).to_be_checked()
+            expect(dry).to_be_enabled()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if stopped:
+                expect(live).to_be_disabled()
+                expect(page.get_by_text(re.compile("Live automation is stopped|الأتمتة الحية متوقفة"))).to_be_visible()
+                response = page.request.post("/api/v1/batches", headers=headers,
+                                             data={"mode": "live", "run_mode": "approval_required"})
+                assert response.status == 409 and response.json()["detail"]["code"] == "AUTOMATION_STOPPED"
+            else:
+                expect(live).to_be_enabled()
+            assert posts == []
+            assert page.request.get("/api/v1/batches").json()["batches"] == []
+
